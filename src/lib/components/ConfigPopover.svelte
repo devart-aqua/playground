@@ -327,4 +327,21 @@
   .config-popover::backdrop {
     background: transparent;
   }
+
+  @media (max-width: 800px) {
+    .config-popover {
+      position: fixed;
+      position-anchor: none;
+      position-area: none;
+      position-try-fallbacks: none;
+      top: calc(env(safe-area-inset-top, 0px) + 3rem);
+      right: auto;
+      bottom: auto;
+      left: max(0.75rem, env(safe-area-inset-left, 0px));
+      width: min(20rem, calc(100vw - 1.5rem));
+      max-width: calc(100vw - 1.5rem);
+      max-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px));
+      margin: 0;
+    }
+  }
 </style>

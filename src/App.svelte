@@ -109,8 +109,8 @@
   
   <main class="flex-1 flex flex-col min-h-0 overflow-hidden">
     <!-- Editor and optional previews: stack on phones and sit side by side on larger screens. -->
-    <div class="flex-1 min-h-0 overflow-hidden flex flex-col md:flex-row">
-      <div class="relative min-w-0 min-h-0 overflow-hidden {showPreview ? 'h-1/2 md:h-full md:flex-1' : 'h-full w-full'}">
+    <div class="flex-1 min-h-0 overflow-hidden flex flex-col lg:flex-row">
+      <div class="relative min-w-0 min-h-0 overflow-hidden {showPreview ? 'h-1/2 lg:h-full lg:flex-1' : 'h-full w-full'}">
         <Editor />
         {#if overlayActions}
           <CodeActions overlay showCopy showOpen showExpand={!!$embedExpandId && $embedHostReady} expandId={$embedExpandId} />
@@ -118,7 +118,7 @@
       </div>
 
       {#if showPreview}
-        <div class="h-1/2 min-w-0 min-h-0 overflow-hidden flex flex-col md:h-full md:w-[min(50%,64ch)] md:shrink-0 md:border-l border-(--border-color)">
+        <div class="h-1/2 min-w-0 min-h-0 overflow-hidden flex flex-col lg:h-full lg:w-[min(50%,64ch)] lg:shrink-0 lg:border-l border-(--border-color)">
           {#if $showScene && !$isEmbed}
             <div class="min-h-0 flex-1">
               <SceneView />
