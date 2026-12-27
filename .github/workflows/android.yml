@@ -32,6 +32,8 @@ jobs:
           node-version: "22"
           cache: npm
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
       - run: npm ci
       - run: ./node_modules/.bin/vite build --mode android --base=/assets/
