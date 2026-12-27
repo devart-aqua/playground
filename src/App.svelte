@@ -4,10 +4,13 @@
   import Editor from '$lib/components/Editor.svelte';
   import Output from '$lib/components/Output.svelte';
   import BytecodeView from '$lib/components/BytecodeView.svelte';
+  import SceneView from '$lib/components/SceneView.svelte';
   import { settings, showBytecode } from '$lib/stores/settings';
   import { files, activeFile } from '$lib/stores/playground';
+  import { showScene } from '$lib/roblox/scene';
   import { isEmbed, embedExpandId, embedHostReady, embedTheme } from '$lib/stores/embed';
   import { initTheme, setTheme } from '$lib/utils/theme';
+  import { isStandaloneApp } from '$lib/utils/appMode';
   import { loadLuauWasm } from '$lib/luau/wasm';
   import { parseStateFromHash } from '$lib/utils/decode';
   import { initAnalytics } from '$lib/analytics';
@@ -15,10 +18,12 @@
   import { onMount } from 'svelte';
 
   let mounted = $state(false);
+  let runtimeError = $state<string | null>(null);
 
   // A single-file embed has nothing to put in a tab bar, so the actions float
   // over the editor instead.
   const overlayActions = $derived($isEmbed && Object.keys($files).length === 1);
+  const showPreview = $derived(($showScene && !$isEmbed) || $showBytecode);
 
   function clearUrlHash(): void {
     if (!window.location.hash) return;
@@ -76,11 +81,18 @@
         initTheme();
       }
 
-      if (!$isEmbed) {
+      if (!$isEmbed && !isStandaloneApp() && navigator.onLine) {
         initAnalytics();
       }
 
-      loadLuauWasm().catch(console.error);
+      if (typeof WebAssembly === 'undefined') {
+        runtimeError = 'This browser does not support WebAssembly. Update Chrome or Android System WebView to run Luau.';
+      } else {
+        loadLuauWasm().catch((error: unknown) => {
+          runtimeError = `Could not start the Luau runtime: ${error instanceof Error ? error.message : String(error)}`;
+          console.error('[Luau] Failed to initialize the runtime:', error);
+        });
+      }
     }
   });
 </script>
@@ -89,23 +101,34 @@
   {#if !overlayActions}
     <TabBar />
   {/if}
+  {#if runtimeError}
+    <div role="alert" class="shrink-0 border-b border-amber-500/40 bg-amber-100 px-3 py-2 text-sm text-amber-950">
+      {runtimeError}
+    </div>
+  {/if}
   
   <main class="flex-1 flex flex-col min-h-0 overflow-hidden">
-    <!-- Editor area (split when bytecode view is open) -->
-    <!-- Vertical split on mobile, horizontal on desktop -->
-    <div class="flex-1 min-h-0 overflow-hidden flex {$showBytecode ? 'flex-col md:flex-row' : ''}">
-      <!-- Editor - takes remaining space -->
-      <div class="relative min-w-0 min-h-0 overflow-hidden {$showBytecode ? 'h-1/2 md:h-full md:flex-1' : 'h-full w-full'}">
+    <!-- Editor and optional previews: stack on phones and sit side by side on larger screens. -->
+    <div class="flex-1 min-h-0 overflow-hidden flex flex-col md:flex-row">
+      <div class="relative min-w-0 min-h-0 overflow-hidden {showPreview ? 'h-1/2 md:h-full md:flex-1' : 'h-full w-full'}">
         <Editor />
         {#if overlayActions}
           <CodeActions overlay showCopy showOpen showExpand={!!$embedExpandId && $embedHostReady} expandId={$embedExpandId} />
         {/if}
       </div>
-      
-      <!-- Bytecode panel (when visible) - max min(50%, 64ch) on desktop -->
-      {#if $showBytecode}
-        <div class="h-1/2 md:h-full md:w-[min(50%,64ch)] md:shrink-0 min-w-0 min-h-0 overflow-hidden">
-          <BytecodeView />
+
+      {#if showPreview}
+        <div class="h-1/2 min-w-0 min-h-0 overflow-hidden flex flex-col md:h-full md:w-[min(50%,64ch)] md:shrink-0 md:border-l border-(--border-color)">
+          {#if $showScene && !$isEmbed}
+            <div class="min-h-0 flex-1">
+              <SceneView />
+            </div>
+          {/if}
+          {#if $showBytecode}
+            <div class="min-h-0 flex-1">
+              <BytecodeView />
+            </div>
+          {/if}
         </div>
       {/if}
     </div>

@@ -5,8 +5,13 @@ import type { Plugin } from 'vite';
  * This improves loading performance by preloading chunks that will be needed.
  */
 export function preloadDynamicChunks(): Plugin {
+  let base = '/';
+
   return {
     name: 'preload-dynamic-chunks',
+    configResolved(config) {
+      base = config.base;
+    },
     transformIndexHtml(html, ctx) {
       if (!ctx.bundle) return html;
 
@@ -25,8 +30,9 @@ export function preloadDynamicChunks(): Plugin {
         }
       }
 
+      const basePath = base.endsWith('/') ? base : `${base}/`;
       const preloads = [...files].map(
-        (fileName) => `<link rel="modulepreload" crossorigin href="/${fileName}">`
+        (fileName) => `<link rel="modulepreload" crossorigin href="${basePath}${fileName}">`
       );
 
       if (preloads.length === 0) return html;

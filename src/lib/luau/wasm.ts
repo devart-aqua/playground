@@ -10,6 +10,10 @@
 
 import { appendOutput, clearOutput, setRunning, setExecutionTime, getActiveFileContent, activeFile, getAllFiles } from '$lib/stores/playground';
 import { settings, type LuauMode, type SolverMode } from '$lib/stores/settings';
+import { createRobloxRuntime, isRobloxScenePrint, parseRobloxSceneOutput } from '$lib/roblox/bridge';
+import { createRobloxAnalysisSource } from '$lib/roblox/analysis';
+import { setSceneParts } from '$lib/roblox/scene';
+import { isStandaloneApp } from '$lib/utils/appMode';
 import { get } from 'svelte/store';
 import type { 
   ExecuteResult, 
@@ -26,6 +30,7 @@ declare const __wasmPromises: { luau: Promise<ArrayBuffer> } | undefined;
 const STOPPED_ERROR = 'Execution stopped';
 const CANCELLED_ERROR = 'Cancelled';
 const ROBLOX_PC_STUDIO_FLAGS_URL = 'https://clientsettingscdn.roblox.com/v1/settings/application?applicationName=PCStudioApp';
+const ROBLOX_FLAGS_STORAGE_KEY = 'luau-playground-roblox-flags';
 const ROBLOX_FAST_FLAG_KINDS = ['FFlag', 'FInt', 'DFFlag', 'DFInt'] as const;
 
 // Convert LuauMode to numeric value for WASM
@@ -36,6 +41,17 @@ let robloxStudioFlagPayloadPromise: Promise<string | null> | null = null;
 
 async function getRobloxStudioFlagPayload(): Promise<string | null> {
   if (!robloxStudioFlagPayloadPromise) {
+    let cachedPayload: string | null = null;
+    try {
+      cachedPayload = localStorage.getItem(ROBLOX_FLAGS_STORAGE_KEY);
+    } catch (error) {
+      console.warn('[Luau] Could not read cached Roblox Studio flags:', error);
+    }
+
+    if (isStandaloneApp() || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      return cachedPayload;
+    }
+
     robloxStudioFlagPayloadPromise = fetch(ROBLOX_PC_STUDIO_FLAGS_URL)
       .then((response) => response.json())
       .then(({ applicationSettings }: { applicationSettings?: Record<string, string> }) => {
@@ -50,11 +66,19 @@ async function getRobloxStudioFlagPayload(): Promise<string | null> {
           }
         }
 
-        return lines.length > 0 ? lines.join('\n') : null;
+        const payload = lines.length > 0 ? lines.join('\n') : null;
+        if (payload) {
+          try {
+            localStorage.setItem(ROBLOX_FLAGS_STORAGE_KEY, payload);
+          } catch (error) {
+            console.warn('[Luau] Could not cache Roblox Studio flags:', error);
+          }
+        }
+        return payload ?? cachedPayload;
       })
       .catch((error) => {
         console.warn('[Luau] Failed to sync Roblox Studio Luau flags:', error);
-        return null;
+        return cachedPayload;
       });
   }
 
@@ -418,9 +442,16 @@ export async function executeCode(code: string): Promise<{ result: ExecuteResult
 export async function getDiagnostics(code: string): Promise<{ diagnostics: LuauDiagnostic[]; elapsed: number }> {
   try {
     await syncAnalysisSources();
-    
-    const response = await sendAnalysisRequest('getDiagnostics', { code });
-    const diagnostics = response.result.diagnostics.filter((diag) => !diag.moduleName || diag.moduleName === 'main');
+    const analysisSource = createRobloxAnalysisSource(code);
+    const response = await sendAnalysisRequest('getDiagnostics', { code: analysisSource.code });
+    const diagnostics = response.result.diagnostics
+      .filter((diag) => !diag.moduleName || diag.moduleName === 'main')
+      .map((diag) => ({
+        ...diag,
+        startLine: diag.startLine - analysisSource.prefixLines,
+        endLine: diag.endLine - analysisSource.prefixLines,
+      }))
+      .filter((diag) => diag.startLine >= 0 && diag.endLine >= 0);
     return { diagnostics, elapsed: response.elapsed };
   } catch (error) {
     console.error('[Luau] Diagnostics error:', error);
@@ -434,7 +465,12 @@ export async function getDiagnostics(code: string): Promise<{ diagnostics: LuauD
 export async function getAutocomplete(code: string, line: number, col: number): Promise<LuauCompletion[]> {
   try {
     await syncAnalysisSources();
-    const response = await sendAnalysisRequest('autocomplete', { code, line, col });
+    const analysisSource = createRobloxAnalysisSource(code);
+    const response = await sendAnalysisRequest('autocomplete', {
+      code: analysisSource.code,
+      line: line + analysisSource.prefixLines,
+      col,
+    });
     return response.result.items;
   } catch (error) {
     console.error('[Luau] Autocomplete error:', error);
@@ -448,7 +484,12 @@ export async function getAutocomplete(code: string, line: number, col: number): 
 export async function getHover(code: string, line: number, col: number): Promise<string | null> {
   try {
     await syncAnalysisSources();
-    const response = await sendAnalysisRequest('hover', { code, line, col });
+    const analysisSource = createRobloxAnalysisSource(code);
+    const response = await sendAnalysisRequest('hover', {
+      code: analysisSource.code,
+      line: line + analysisSource.prefixLines,
+      col,
+    });
     return response.result.content;
   } catch (error) {
     console.error('[Luau] Hover error:', error);
@@ -541,6 +582,7 @@ export async function runCode(): Promise<void> {
   setRunning(true);
   clearOutput();
   setExecutionTime(null);
+  setSceneParts([]);
   
   // Stop any existing execution silently (not user-initiated)
   if (execution.worker) {
@@ -559,22 +601,29 @@ export async function runCode(): Promise<void> {
     
     if (currentRunId !== myRunId) return;
     
-    const { result, elapsed } = await executeCode(code);
+    const { result, elapsed } = await executeCode(createRobloxRuntime(code));
     
     if (currentRunId !== myRunId) return;
     
     setExecutionTime(elapsed);
+    const sceneOutput = parseRobloxSceneOutput(result.output);
+    setSceneParts(sceneOutput.parts);
+    const visiblePrints = result.prints?.filter((values) => !isRobloxScenePrint(values)) ?? [];
     
-    if (result.prints && result.prints.length > 0) {
-      result.prints.forEach((values) => {
+    if (visiblePrints.length > 0) {
+      visiblePrints.forEach((values) => {
         appendOutput({ type: 'log', text: '', values });
       });
-    } else if (result.output) {
-      result.output.split('\n').forEach((line) => {
+    } else if (sceneOutput.output) {
+      sceneOutput.output.split('\n').forEach((line) => {
         appendOutput({ type: 'log', text: line });
       });
     }
     
+    if (sceneOutput.truncated) {
+      appendOutput({ type: 'warn', text: 'Only the first 256 scene parts are shown for mobile performance.' });
+    }
+
     if (!result.success && result.error) {
       result.error.split('\n').forEach((line) => {
         appendOutput({ type: 'error', text: line });

@@ -22,4 +22,17 @@ const app = hasPrerenderedContent
   ? hydrate(App, { target })
   : mount(App, { target });
 
+if (
+  'serviceWorker' in navigator &&
+  (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}service-worker.js`, {
+      scope: import.meta.env.BASE_URL,
+    }).catch((error: unknown) => {
+      console.error('[Offline] Failed to register the app cache:', error);
+    });
+  }, { once: true });
+}
+
 export default app;

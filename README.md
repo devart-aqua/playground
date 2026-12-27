@@ -7,6 +7,8 @@ A browser-based Luau code playground with execution and IDE features.
 ## Features
 
 - **Code Execution**: Run Luau code directly in the browser via WebAssembly
+- **Roblox-style 3D preview**: Create `Part`, `MeshPart`, `Model`, and `Folder` instances and view parts in Three.js
+- **Offline app mode**: Install the web app from its HTTPS site; the app shell, Luau runtime, fonts, and renderer are cached for offline use
 - **Type Checking**: Type check Luau code directly in the browser via WebAssembly
 - **Syntax Highlighting**: Full Luau syntax support with light/dark themes
 - **IDE Features**: 
@@ -23,6 +25,35 @@ A browser-based Luau code playground with execution and IDE features.
 - **Frontend**: Svelte 5 + Vite
 - **Editor**: CodeMirror 6 with custom Luau language mode
 - **Runtime**: Luau compiled to WebAssembly
+- **3D preview**: Three.js WebGL renderer
+
+## Roblox-style scene API
+
+The 3D preview implements a small offline scene API, not the Roblox engine or the full Lune runtime. The initial supported surface includes:
+
+- `Instance.new("Part" | "MeshPart" | "Model" | "Folder")`
+- `workspace` and `game:GetService("Workspace")`
+- `Vector3.new`, `Vector3.zero`, `Vector3.one`, and basic vector arithmetic
+- `Color3.new` and `Color3.fromRGB`
+- `CFrame.new`, `CFrame.Angles`, and `CFrame.fromEulerAnglesXYZ`
+- Part name, size, position, color, orientation, parent, children, and destruction
+
+Only parts parented under `workspace` are rendered. Unsupported classes and services produce Luau errors. The renderer caps scenes at 256 visible parts for mobile performance.
+
+## Offline use on Android
+
+For the installable web app, serve the build over HTTPS once while online so the service worker can cache its local assets, then use the browser's **Add to Home screen** option.
+
+The repository also includes a native Android wrapper that bundles the app assets, so the APK itself does not need a network connection:
+
+```bash
+npm ci
+bash scripts/build-android.sh
+```
+
+The APK build requires JDK 11, Android SDK platform 33/build tools 33.0.2, and Gradle 7.5.1. GitHub Actions can build it via **Actions → Build Android APK → Run workflow**; download the `luau-3d-playground-android` artifact.
+
+The wrapper's minimum Android API is 21 (Android 5.0), and it makes no network requests. However, Android 5.0.2 devices do not all have a WebView new enough for WebAssembly; WebAssembly is required to run Luau, and WebGL 1 is required for 3D rendering. The app shows an error if those features are missing. The SM-P355Y itself still needs on-device verification before compatibility can be guaranteed.
 
 ## Getting Started
 

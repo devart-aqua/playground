@@ -20,22 +20,22 @@ interface PersistedPlaygroundState {
 }
 
 // Default initial code
-const defaultCode = `-- Welcome to the Luau Playground!
--- Write your code here and click Run
+const defaultCode = `-- Create Roblox-style Parts and preview them in the 3D scene.
+local base = Instance.new("Part")
+base.Name = "Baseplate"
+base.Size = Vector3.new(12, 1, 12)
+base.Position = Vector3.new(0, -0.5, 0)
+base.Color = Color3.fromRGB(90, 170, 110)
+base.Parent = workspace
 
-local function greet(name: string): string
-    return \`Hello, {name}!\`
-end
+local block = Instance.new("Part")
+block.Name = "Blue block"
+block.Size = Vector3.new(3, 3, 3)
+block.Position = Vector3.new(0, 1.5, 0)
+block.Color = Color3.fromRGB(70, 140, 255)
+block.Parent = game:GetService("Workspace")
 
-print(greet("World"))
-
--- Try some Luau features:
-local numbers = {1, 2, 3, 4, 5}
-local sum = 0
-for _, n in numbers do
-    sum += n
-end
-print("Sum:", sum)
+print("Created two parts")
 `;
 
 function loadFromStorage(): { files: Record<string, string>; activeFile: string } | null {

@@ -1,0 +1,46 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/copy-android-assets.mjs"
+      - "scripts/build-android.sh"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
+      - run: npm ci
+      - run: ./node_modules/.bin/vite build --mode android --base=/assets/
+      - run: node scripts/copy-android-assets.mjs
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "7.5.1"
+      - run: gradle --no-daemon -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luau-3d-playground-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk

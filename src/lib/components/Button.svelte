@@ -10,6 +10,7 @@
     type?: 'button' | 'submit' | 'reset';
     title?: string;
     'aria-label'?: string;
+    'aria-pressed'?: boolean;
     onclick?: (e: MouseEvent) => void;
     children?: import('svelte').Snippet;
     popovertarget?: string;

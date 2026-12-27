@@ -6,6 +6,7 @@
   import CodeActions from '$lib/components/CodeActions.svelte';
   import { files, activeFile, addFile, removeFile, setActiveFile, renameFile } from '$lib/stores/playground';
   import { showBytecode, toggleBytecode } from '$lib/stores/settings';
+  import { showScene } from '$lib/roblox/scene';
   import { toggleTheme, themeMode } from '$lib/utils/theme';
   import { sharePlayground } from '$lib/utils/share';
   import { isEmbed, embedExpandId, embedHostReady, embedControls } from '$lib/stores/embed';
@@ -190,6 +191,16 @@
       <ConfigPopover />
       <Button size="sm" variant="ghost" onclick={toggleTheme} class="w-8 sm:w-9 px-0" title="Toggle theme">
         <Icon name={getThemeIcon($themeMode)} size={16} />
+      </Button>
+      <Button
+        size="sm"
+        variant={$showScene ? 'default' : 'secondary'}
+        onclick={() => showScene.update((visible) => !visible)}
+        class="px-2 sm:px-3"
+        title="Toggle 3D scene"
+        aria-pressed={$showScene}
+      >
+        3D
       </Button>
       <Button 
         size="sm" 
