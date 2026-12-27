@@ -10,6 +10,14 @@
   import { type ThemeMode } from '$lib/utils/theme';
   import { type EmbedControls } from '$lib/stores/embed';
 
+  interface Props {
+    open: boolean;
+    onToggle: () => void;
+    onClose: () => void;
+  }
+
+  let { open, onToggle, onClose }: Props = $props();
+
   const themeOptions: { value: ThemeMode; label: string }[] = [
     { value: 'system', label: 'Auto' },
     { value: 'light', label: 'Light' },
@@ -45,21 +53,32 @@
   variant="secondary"
   class="embed-trigger px-2 sm:px-3"
   title="Get embed code"
-  popovertarget="embed-popover"
+  aria-expanded={open}
+  aria-controls="embed-popover"
+  onclick={onToggle}
 >
   <span class="hidden sm:inline">Embed</span>
   <span class="sm:hidden"><Icon name="code" size={16} /></span>
 </Button>
 
+{#if open}
 <div
-  popover="auto"
   id="embed-popover"
+  role="dialog"
+  aria-label="Embed Playground"
   class="embed-popover m-0 w-96 max-w-[calc(100vw-1.5rem)] max-h-[80vh] overflow-y-auto rounded-lg border border-(--border-color) bg-(--bg-secondary) p-4 shadow-xl"
 >
   <div class="space-y-4">
     <div>
-      <h3 class="text-sm font-semibold text-(--text-primary) mb-1">Embed Playground</h3>
-      <p class="text-xs text-(--text-muted)">Copy the code below to embed this playground on your site.</p>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-semibold text-(--text-primary) mb-1">Embed Playground</h3>
+          <p class="text-xs text-(--text-muted)">Copy the code below to embed this playground on your site.</p>
+        </div>
+        <Button size="sm" variant="ghost" onclick={onClose} aria-label="Close embed panel" title="Close embed panel">
+          <Icon name="x" size={16} />
+        </Button>
+      </div>
     </div>
 
     <!-- Theme selector -->
@@ -126,37 +145,24 @@
     </div>
   </div>
 </div>
+{/if}
 
 <style>
-  :global(.embed-trigger) {
-    anchor-name: --embed-trigger;
-  }
-
   .embed-popover {
-    position-anchor: --embed-trigger;
-    position-area: bottom span-left;
-    position-try-fallbacks: flip-block;
-    margin-top: 8px;
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 3rem);
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    z-index: 50;
+    width: min(24rem, calc(100vw - 1.5rem));
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px));
+    margin: 0;
   }
 
-  .embed-popover::backdrop {
-    background: transparent;
-  }
-
-  @media (max-width: 800px) {
+  @media (min-width: 801px) {
     .embed-popover {
-      position: fixed;
-      position-anchor: none;
-      position-area: none;
-      position-try-fallbacks: none;
-      top: calc(env(safe-area-inset-top, 0px) + 3rem);
-      right: auto;
-      bottom: auto;
-      left: max(0.75rem, env(safe-area-inset-left, 0px));
-      width: min(24rem, calc(100vw - 1.5rem));
-      max-width: calc(100vw - 1.5rem);
-      max-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px));
-      margin: 0;
+      right: max(0.75rem, env(safe-area-inset-right, 0px));
+      left: auto;
     }
   }
 </style>

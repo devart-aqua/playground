@@ -17,6 +17,11 @@
   let editValue = $state('');
   let shareSuccess = $state<boolean | null>(null);
   let longPressTimer: ReturnType<typeof setTimeout> | null = null;
+  let openPanel = $state<'settings' | 'embed' | null>(null);
+
+  function togglePanel(panel: 'settings' | 'embed') {
+    openPanel = openPanel === panel ? null : panel;
+  }
 
   function focusInput(node: HTMLInputElement) {
     node.focus();
@@ -94,6 +99,8 @@
     return 'moon';
   }
 </script>
+
+<svelte:window onkeydown={(event) => event.key === 'Escape' && (openPanel = null)} />
 
 <header class="relative flex items-end gap-1 px-2 pt-1.5 pb-0 bg-(--bg-secondary) min-h-11">
   <!-- Bottom border line -->
@@ -188,7 +195,11 @@
   <!-- Actions - responsive sizing -->
   <div class="flex items-center gap-0.5 sm:gap-1 shrink-0 mb-1">
     {#if !$isEmbed}
-      <ConfigPopover />
+      <ConfigPopover
+        open={openPanel === 'settings'}
+        onToggle={() => togglePanel('settings')}
+        onClose={() => openPanel = null}
+      />
       <Button size="sm" variant="ghost" onclick={toggleTheme} class="w-8 sm:w-9 px-0" title="Toggle theme">
         <Icon name={getThemeIcon($themeMode)} size={16} />
       </Button>
@@ -222,7 +233,11 @@
           <span class="sm:hidden"><Icon name="share" size={16} /></span>
         {/if}
       </Button>
-      <EmbedPopover />
+      <EmbedPopover
+        open={openPanel === 'embed'}
+        onToggle={() => togglePanel('embed')}
+        onClose={() => openPanel = null}
+      />
     {/if}
     <CodeActions
       showCopy={$isEmbed}
@@ -232,6 +247,15 @@
       expandId={$embedExpandId}
     />
   </div>
+
+  {#if openPanel}
+    <button
+      type="button"
+      class="panel-dismiss"
+      aria-label="Close panel"
+      onclick={() => openPanel = null}
+    ></button>
+  {/if}
 </header>
 
 <style>
@@ -242,5 +266,18 @@
   }
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  .panel-dismiss {
+    position: fixed;
+    top: 2.75rem;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
 </style>

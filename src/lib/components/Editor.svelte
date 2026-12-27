@@ -1,28 +1,43 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
+  import Button from '$lib/components/Button.svelte';
   import { files, activeFile, updateFile } from '$lib/stores/playground';
   import { get } from 'svelte/store';
 
   let editorContainer: HTMLDivElement;
   let currentFile = $state('');
   let isLoading = $state(true);
+  let editorError = $state<string | null>(null);
   
   // Editor module (dynamically imported)
   let editorModule: typeof import('$lib/editor/setup') | null = null;
 
-  onMount(async () => {    
-    editorModule = await import('$lib/editor/setup');
-    
-    // Initialize TextMate grammar (no WASM, resolves immediately)
-    await editorModule.initLuauTextMate();
-    
-    editorModule.createEditor(editorContainer, $files[$activeFile] || '', (content) => {
-      if ($activeFile) {
-        updateFile($activeFile, content);
-      }
-    });
-    
-    isLoading = false;
+  async function initializeEditor(): Promise<void> {
+    isLoading = true;
+    editorError = null;
+
+    try {
+      editorModule = await import('$lib/editor/setup');
+      editorModule.createEditor(editorContainer, $files[$activeFile] || '', (content) => {
+        if ($activeFile) {
+          updateFile($activeFile, content);
+        }
+      });
+      currentFile = $activeFile;
+      isLoading = false;
+
+      void editorModule.initLuauTextMate().then(() => {
+        editorModule?.refreshLuauLanguage();
+      });
+    } catch (error) {
+      isLoading = false;
+      editorError = error instanceof Error ? error.message : String(error);
+      console.error('[Editor] Failed to initialize:', error);
+    }
+  }
+
+  onMount(() => {
+    void initializeEditor();
   });
 
   onDestroy(() => {
@@ -48,6 +63,12 @@
 </script>
 
 <div class="h-full w-full bg-(--bg-editor) relative" bind:this={editorContainer}>
+  {#if editorError}
+    <div role="alert" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-(--bg-editor) p-4 text-sm text-(--text-secondary)">
+      <p>Could not load the code editor: {editorError}</p>
+      <Button size="sm" variant="secondary" onclick={initializeEditor}>Retry editor</Button>
+    </div>
+  {/if}
   {#if isLoading}
     <div class="absolute inset-0 flex flex-col py-3 px-2 font-mono md:text-sm text-extended-gray-600 animate-pulse">
       <!-- Fake line numbers + code skeleton -->

@@ -22,6 +22,14 @@
   import Button from '$lib/components/Button.svelte';
   import { Icon } from '$lib/icons';
 
+  interface Props {
+    open: boolean;
+    onToggle: () => void;
+    onClose: () => void;
+  }
+
+  let { open, onToggle, onClose }: Props = $props();
+
   const modeOptions: { value: LuauMode; label: string; description: string }[] = [
     { value: 'strict', label: 'Strict', description: 'Full type checking' },
     { value: 'nonstrict', label: 'Nonstrict', description: 'Relaxed type checking' },
@@ -85,21 +93,31 @@
   variant="ghost" 
   class="config-trigger w-8 sm:w-9 px-0" 
   title="Settings"
-  popovertarget="config-popover"
+  aria-expanded={open}
+  aria-controls="config-popover"
+  onclick={onToggle}
 >
   <Icon name="gear" size={16} />
 </Button>
 
+{#if open}
 <div
-  bind:this={popoverEl}
-  popover="auto"
   id="config-popover"
+  role="dialog"
+  aria-label="Settings"
   class="config-popover m-0 w-80 max-h-[80vh] overflow-y-auto rounded-lg border border-(--border-color) bg-(--bg-secondary) p-4 shadow-xl"
 >
   <div class="space-y-4">
     <div>
-      <h3 class="text-sm font-semibold text-(--text-primary) mb-1">Settings</h3>
-      <p class="text-xs text-(--text-muted)">Configure editor, type checking, lints, and compiler</p>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-semibold text-(--text-primary) mb-1">Settings</h3>
+          <p class="text-xs text-(--text-muted)">Configure editor, type checking, lints, and compiler</p>
+        </div>
+        <Button size="sm" variant="ghost" onclick={onClose} aria-label="Close settings" title="Close settings">
+          <Icon name="x" size={16} />
+        </Button>
+      </div>
     </div>
 
     <!-- Type Checking Section -->
@@ -306,42 +324,29 @@
     </div>
   </div>
 </div>
+{/if}
 
 <style>
-  :global(.config-trigger) {
-    anchor-name: --config-trigger;
-  }
-
   .text-link {
     color: var(--color-accent-500);
     text-decoration: underline;
   }
 
   .config-popover {
-    position-anchor: --config-trigger;
-    position-area: bottom span-left;
-    position-try-fallbacks: flip-block;
-    margin-top: 8px;
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 3rem);
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    z-index: 50;
+    width: min(20rem, calc(100vw - 1.5rem));
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px));
+    margin: 0;
   }
 
-  .config-popover::backdrop {
-    background: transparent;
-  }
-
-  @media (max-width: 800px) {
+  @media (min-width: 801px) {
     .config-popover {
-      position: fixed;
-      position-anchor: none;
-      position-area: none;
-      position-try-fallbacks: none;
-      top: calc(env(safe-area-inset-top, 0px) + 3rem);
-      right: auto;
-      bottom: auto;
-      left: max(0.75rem, env(safe-area-inset-left, 0px));
-      width: min(20rem, calc(100vw - 1.5rem));
-      max-width: calc(100vw - 1.5rem);
-      max-height: calc(100vh - 4rem - env(safe-area-inset-top, 0px));
-      margin: 0;
+      right: max(0.75rem, env(safe-area-inset-right, 0px));
+      left: auto;
     }
   }
 </style>

@@ -35,6 +35,7 @@ let currentFile: string | null = null;
 // Compartments for dynamic reconfiguration
 const themeCompartment = new Compartment();
 const keybindingsCompartment = new Compartment();
+const languageCompartment = new Compartment();
 
 // Subscribe to theme and keybinding changes
 let unsubscribeTheme: (() => void) | null = null;
@@ -112,7 +113,7 @@ function createExtensions(onChange: (content: string) => void): Extension[] {
     ]),
     
     // Luau language + LSP extensions
-    luauTextMate(),
+    languageCompartment.of(luauTextMate()),
     luauIndentation(),
     ...luauLspExtensions(),
     
@@ -204,6 +205,10 @@ export function createEditor(
   mediaQuery.addEventListener('change', handleMediaChange);
 
   return editorView;
+}
+
+export function refreshLuauLanguage(): void {
+  reconfigureAll(languageCompartment.reconfigure(luauTextMate()));
 }
 
 /**

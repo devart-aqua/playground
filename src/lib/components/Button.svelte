@@ -11,9 +11,10 @@
     title?: string;
     'aria-label'?: string;
     'aria-pressed'?: boolean;
+    'aria-expanded'?: boolean;
+    'aria-controls'?: string;
     onclick?: (e: MouseEvent) => void;
     children?: import('svelte').Snippet;
-    popovertarget?: string;
   }
 
   let {
@@ -25,7 +26,6 @@
     title,
     onclick,
     children,
-    popovertarget,
     ...restProps
   }: Props = $props();
 
@@ -55,7 +55,6 @@
   {type}
   {title}
   {onclick}
-  {popovertarget}
   {...restProps}
 >
   {#if children}
