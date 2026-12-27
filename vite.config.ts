@@ -98,7 +98,7 @@ export default defineConfig(({ mode }) => ({
       tailwindcss(),
       preloadDynamicChunks(),
       prerenderPlugin(),
-      inlineCss(),
+      inlineCss(mode === 'android'),
       offlineCachePlugin(),
     ],
     resolve: {
